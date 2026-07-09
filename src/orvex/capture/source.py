@@ -28,28 +28,56 @@ Things to think about as you build this:
 - Resolution/FPS should be queryable, not assumed, since real cameras will
   differ from your laptop webcam.
 """
+
 import cv2
+import numpy as np
 
-cap = cv2.VideoCapture(0)
+
+class WebcamSource:
+    def __init__(self, camIndex) -> None:
+        self._camIndex = camIndex
+
+    def __enter__(self):
+        self.open()
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.close()
+        return False
+
+    @property
+    def resolution(self) -> tuple[int, int]:
+        w = int(self._cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+        h = int(self._cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        return (w, h)
+
+    def open(self) -> None:
+        self._cap = cv2.VideoCapture(self._camIndex)
+        if not self._cap.isOpened():
+            raise RuntimeError(
+                f"Error: Could not open the camera at index {self._camIndex}"
+            )
+
+    def read(self) -> np.ndarray | None:
+        ret, frame = self._cap.read()
+
+        if not ret:
+            return None
+        return frame
+
+    def close(self) -> None:
+        self._cap.release()
 
 
-if not cap.isOpened():
-    print("Error: Could not open the camera.")
-    exit()
-
-print("Press 'q' to exit the video stream.")
-
-while True:
-    ret, frame = cap.read()
-
-    if not ret:
-        print("Error: Failed to grab frame.")
-        break
-
-    cv2.imshow('Real-Time Camera Feed', frame)
-
-    if cv2.waitKey(1) & 0xFF == ord('q'):
-        break
-
-cap.release()
-cv2.destroyAllWindows()
+if __name__ == "__main__":
+    cam = WebcamSource(camIndex=0)
+    cam.open()
+    while True:
+        frame = cam.read()
+        if frame is None:
+            break
+        cv2.imshow("ORVEX capture smoke test", frame)
+        if cv2.waitKey(1) & 0xFF == ord("q"):
+            break
+    cam.close()
+    cv2.destroyAllWindows()
