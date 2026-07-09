@@ -28,3 +28,28 @@ Things to think about as you build this:
 - Resolution/FPS should be queryable, not assumed, since real cameras will
   differ from your laptop webcam.
 """
+import cv2
+
+cap = cv2.VideoCapture(0)
+
+
+if not cap.isOpened():
+    print("Error: Could not open the camera.")
+    exit()
+
+print("Press 'q' to exit the video stream.")
+
+while True:
+    ret, frame = cap.read()
+
+    if not ret:
+        print("Error: Failed to grab frame.")
+        break
+
+    cv2.imshow('Real-Time Camera Feed', frame)
+
+    if cv2.waitKey(1) & 0xFF == ord('q'):
+        break
+
+cap.release()
+cv2.destroyAllWindows()
