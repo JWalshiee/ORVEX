@@ -49,3 +49,17 @@ def frame_to_surface(frame: np.ndarray) -> pg.Surface:
     surf = pg.surfarray.make_surface(frame_rgb)
 
     return surf
+
+
+class TelemetryText:
+    def __init__(
+        self, font_name: str = "consolas", size: int = 24, color=(0, 255, 200)
+    ):
+        self._font = pg.font.SysFont(font_name, size)
+        self._color = color
+
+    def draw(
+        self, surf: pg.Surface, text: str, pos: tuple[int, int] = (20, 20)
+    ) -> None:
+        text_surf = self._font.render(text, True, self._color)
+        surf.blit(text_surf, pos)

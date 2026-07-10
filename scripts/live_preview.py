@@ -18,15 +18,19 @@ import pygame as pg
 sys.path.insert(0, "src")
 
 from orvex.capture.source import WebcamSource
-from orvex.hud.overlay import frame_to_surface
+from orvex.hud.overlay import frame_to_surface, TelemetryText
 
 
 def main() -> None:
     pg.init()
     window = None
 
+    # UI elements
+    telemetry_text = TelemetryText()
+
     with WebcamSource(camIndex=0) as cam:
         running = True
+
         while running:
             for event in pg.event.get():
                 if event.type == pg.QUIT:
@@ -39,6 +43,9 @@ def main() -> None:
                 continue  # transient bad read - just try again next tick
 
             surf = frame_to_surface(frame)
+
+            # UI
+            telemetry_text.draw(surf, "Hello 12345")
 
             if window is None:
                 window = pg.display.set_mode(surf.get_size())
