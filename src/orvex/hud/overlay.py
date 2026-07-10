@@ -37,3 +37,15 @@ Things to think about:
   it should work whether the destination is a desktop window or (later) a
   real display panel.
 """
+
+import numpy as np
+import pygame as pg
+import cv2
+
+
+def frame_to_surface(frame: np.ndarray) -> pg.Surface:
+    frame = np.transpose(frame, (1, 0, 2))
+    frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    surf = pg.surfarray.make_surface(frame_rgb)
+
+    return surf
