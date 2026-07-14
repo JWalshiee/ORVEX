@@ -18,7 +18,7 @@ import pygame as pg
 sys.path.insert(0, "src")
 
 from orvex.capture.source import WebcamSource
-from orvex.hud.overlay import frame_to_surface, TelemetryText
+from orvex.hud.overlay import frame_to_surface, TelemetryText, CrossHair
 
 
 def main() -> None:
@@ -27,6 +27,7 @@ def main() -> None:
 
     # UI elements
     telemetry_text = TelemetryText()
+    crosshair = CrossHair()
 
     with WebcamSource(camIndex=0) as cam:
         running = True
@@ -46,6 +47,7 @@ def main() -> None:
 
             # UI
             telemetry_text.draw(surf, "Hello 12345")
+            crosshair.draw(surf, (1920 // 2, 1080 // 2))
 
             if window is None:
                 window = pg.display.set_mode(surf.get_size())

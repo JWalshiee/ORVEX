@@ -63,3 +63,14 @@ class TelemetryText:
     ) -> None:
         text_surf = self._font.render(text, True, self._color)
         surf.blit(text_surf, pos)
+
+
+class CrossHair:
+    def __init__(self, size: int = 10, color=(0, 255, 0)):
+        self._size = size
+        self._color = color
+
+    def draw(self, surf: pg.Surface, center: tuple[int, int]) -> None:
+        cx, cy = center
+        pg.draw.line(surf, self._color, (cx - self._size, cy), (cx + self._size, cy), 2)
+        pg.draw.line(surf, self._color, (cx, cy - self._size), (cx, cy + self._size), 2)
