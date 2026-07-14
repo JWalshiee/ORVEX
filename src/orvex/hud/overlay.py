@@ -42,6 +42,9 @@ import numpy as np
 import pygame as pg
 import cv2
 
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+
 
 def frame_to_surface(frame: np.ndarray) -> pg.Surface:
     frame = np.transpose(frame, (1, 0, 2))
@@ -51,26 +54,71 @@ def frame_to_surface(frame: np.ndarray) -> pg.Surface:
     return surf
 
 
-class TelemetryText:
+@dataclass
+class HudState:
+    telemetry_text: str = ""
+    heading: float = 0.0
+    battery_pct: float = 100.0
+
+
+class HudWidget(ABC):
+    """
+    Base contract every HUD widget must follow: draw(surf, state).
+
+    This class has no real logic of its own -- it exists purely so Python
+    enforces that every widget implements draw() with this signature.
+    Per-instance config (font, color, size, position) belongs in each
+    subclass's __init__, set once when the widget is created. Only data
+    that changes frame-to-frame should come from `state`.
+    """
+
+    @abstractmethod
+    def draw(self, surf: pg.Surface, state: HudState) -> None:
+        ...
+
+
+class TelemetryText(HudWidget):
     def __init__(
-        self, font_name: str = "consolas", size: int = 24, color=(0, 255, 200)
+        self,
+        font_name: str = "consolas",
+        size: int = 24,
+        color: tuple[int, int, int] = (0, 255, 200),
+        pos: tuple[int, int] = (20, 20),
     ):
         self._font = pg.font.SysFont(font_name, size)
         self._color = color
+        self._pos = pos
 
-    def draw(
-        self, surf: pg.Surface, text: str, pos: tuple[int, int] = (20, 20)
-    ) -> None:
-        text_surf = self._font.render(text, True, self._color)
-        surf.blit(text_surf, pos)
+    def draw(self, surf: pg.Surface, state: HudState) -> None:
+        text_surf = self._font.render(state.telemetry_text, True, self._color)
+        surf.blit(text_surf, self._pos)  # position is widget config, not a per-call arg
 
 
-class CrossHair:
-    def __init__(self, size: int = 10, color=(0, 255, 0)):
+class CrossHair(HudWidget):
+    def __init__(self, size: int = 10, color: tuple[int, int, int] = (0, 255, 0)):
         self._size = size
         self._color = color
 
-    def draw(self, surf: pg.Surface, center: tuple[int, int]) -> None:
-        cx, cy = center
+    def draw(self, surf: pg.Surface, state: HudState) -> None:
+        # CrossHair doesn't need anything from `state` yet -- it still takes
+        # the parameter to satisfy the shared HudWidget interface.
+        w, h = surf.get_size()
+        cx, cy = w // 2, h // 2
         pg.draw.line(surf, self._color, (cx - self._size, cy), (cx + self._size, cy), 2)
         pg.draw.line(surf, self._color, (cx, cy - self._size), (cx, cy + self._size), 2)
+
+
+class Overlay:
+    """
+    Ties a list of widgets to a camera frame: converts the frame to a
+    surface, then draws every widget on top of it, in order.
+    """
+
+    def __init__(self, widgets: list[HudWidget]):
+        self._widgets = widgets
+
+    def render(self, frame: np.ndarray, state: HudState) -> pg.Surface:
+        surf = frame_to_surface(frame)
+        for widget in self._widgets:
+            widget.draw(surf, state)
+        return surf
