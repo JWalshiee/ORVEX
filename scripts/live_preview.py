@@ -44,10 +44,10 @@ def main() -> None:
                 continue  # transient bad read - just try again next tick
 
             surf = frame_to_surface(frame)
-
+            w, h = surf.get_size()
             # UI
             telemetry_text.draw(surf, "Hello 12345")
-            crosshair.draw(surf, (1920 // 2, 1080 // 2))
+            crosshair.draw(surf, (w // 2, h // 2))
 
             if window is None:
                 window = pg.display.set_mode(surf.get_size())
