@@ -31,9 +31,22 @@ Things to think about as you build this:
 
 import cv2
 import numpy as np
+from abc import ABC, abstractmethod
 
 
-class WebcamSource:
+class FrameSource(ABC):
+    @abstractmethod
+    def open(self) -> None: ...
+    @abstractmethod
+    def read(self) -> np.ndarray | None: ...
+    @abstractmethod
+    def close(self) -> None: ...
+    @property
+    @abstractmethod
+    def resolution(self) -> tuple[int, int]: ...
+
+
+class WebcamSource(FrameSource):
     def __init__(self, camIndex) -> None:
         self._camIndex = camIndex
 

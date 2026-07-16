@@ -44,6 +44,8 @@ import cv2
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+import time
+from datetime import datetime
 
 
 def frame_to_surface(frame: np.ndarray) -> pg.Surface:
@@ -73,8 +75,7 @@ class HudWidget(ABC):
     """
 
     @abstractmethod
-    def draw(self, surf: pg.Surface, state: HudState) -> None:
-        ...
+    def draw(self, surf: pg.Surface, state: HudState) -> None: ...
 
 
 class TelemetryText(HudWidget):
@@ -108,6 +109,26 @@ class CrossHair(HudWidget):
         pg.draw.line(surf, self._color, (cx, cy - self._size), (cx, cy + self._size), 2)
 
 
+class DateTimeWidget(HudWidget):
+    def __init__(self, font_name="consolas", size=24, color=(0, 255, 200), y=20):
+        self._font = pg.font.SysFont(font_name, size)
+        self._color = color
+        self._y = y
+        self._text = ""
+        self._last_minute = -1
+
+    def draw(self, surf: pg.Surface, state: HudState) -> None:
+        now = datetime.now()
+        if now.minute != self._last_minute:
+            self._text = now.strftime(
+                "%Y-%m-%d %H:%M"
+            )  # :%S if seconds needed, onte currently doesnt update fast enough
+            self._last_minute = now.minute
+        text_surf = self._font.render(self._text, True, self._color)
+        x = (surf.get_width() - text_surf.get_width()) // 2
+        surf.blit(text_surf, (x, self._y))
+
+
 class Overlay:
     """
     Ties a list of widgets to a camera frame: converts the frame to a
@@ -122,3 +143,24 @@ class Overlay:
         for widget in self._widgets:
             widget.draw(surf, state)
         return surf
+
+
+class HudStateProvider:
+    def __init__(self) -> None:
+        self._frame_count = 0
+        self._last_fps_time = time.time()
+        self._fps = 0.0
+
+    def tick(self) -> HudState:
+        self._frame_count += 1
+        now = time.time()
+        elapsed = now - self._last_fps_time
+        if elapsed >= 1.0:
+            self._fps = self._frame_count / elapsed
+            self._frame_count = 0
+            self._last_fps_time = now
+        return HudState(
+            telemetry_text=f"FPS: {self._fps:.1f}",
+            heading=0.0,  # fake for now
+            battery_pct=100.0,  # fake for now
+        )

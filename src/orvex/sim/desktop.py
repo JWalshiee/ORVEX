@@ -32,3 +32,55 @@ Things to think about:
   `pipeline/`.
 - This is your literal `python -m orvex.sim.desktop` entrypoint for now.
 """
+
+from abc import ABC, abstractmethod
+import pygame as pg
+
+from orvex.capture.source import WebcamSource
+from orvex.hud.overlay import (
+    HudStateProvider,
+    TelemetryText,
+    CrossHair,
+    Overlay,
+    DateTimeWidget,
+)
+
+
+class DisplaySink(ABC):
+    @abstractmethod
+    def present(self, surf: pg.Surface) -> None: ...
+
+
+class PygameWindowSink(DisplaySink):
+    def __init__(self, caption: str = "ORVEX"):
+        self._caption = caption
+        self._window: pg.Surface | None = None
+
+    def present(self, surf: pg.Surface) -> None:
+        if self._window is None:
+            self._window = pg.display.set_mode(surf.get_size())
+            pg.display.set_caption(self._caption)
+        self._window.blit(surf, (0, 0))
+        pg.display.flip()
+
+
+def main() -> None:
+    from orvex.pipeline.loop import PipelineLoop
+
+    pg.init()
+    cam = WebcamSource(camIndex=0)
+    cam.open()
+    overlay = Overlay(widgets=[TelemetryText(), CrossHair(), DateTimeWidget()])
+    sink = PygameWindowSink()
+    state_provider = HudStateProvider()
+    loop = PipelineLoop(
+        source=cam, overlay=overlay, display_sync=sink, state_provider=state_provider
+    )
+    try:
+        loop.run()
+    finally:
+        pg.quit()
+
+
+if __name__ == "__main__":
+    main()
