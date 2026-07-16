@@ -34,6 +34,7 @@ Things to think about:
 
 import pygame as pg
 import time
+import cv2
 
 from orvex.capture.source import FrameSource
 from orvex.hud.overlay import Overlay, HudStateProvider
@@ -53,6 +54,7 @@ class PipelineLoop:
         self.display_sync = display_sync
         self._running = False
         self.state_provider = state_provider
+        self._output_resolution = (1280, 720)
 
     def run(self) -> None:
         frame_count = 0
@@ -68,6 +70,7 @@ class PipelineLoop:
             frame = self.source.read()
             if frame is None:
                 continue  # transient bad read - just try again next tick
+            frame = cv2.resize(frame, self._output_resolution)
 
             state = self.state_provider.tick()
             surf = self.overlay.render(frame, state)
