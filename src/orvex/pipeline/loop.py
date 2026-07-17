@@ -48,6 +48,7 @@ class PipelineLoop:
         overlay: Overlay,
         display_sync: PygameWindowSink,
         state_provider: HudStateProvider,
+        target_fps: int = 60,
     ) -> None:
         self.source = source
         self.overlay = overlay
@@ -55,10 +56,10 @@ class PipelineLoop:
         self._running = False
         self.state_provider = state_provider
         self._output_resolution = (1280, 720)
+        self._target_fps = target_fps
+        self._clock = pg.time.Clock()
 
     def run(self) -> None:
-        frame_count = 0
-        last_fps_time = time.time()
         self._running = True
         while self._running:
             for event in pg.event.get():
@@ -76,12 +77,5 @@ class PipelineLoop:
             surf = self.overlay.render(frame, state)
 
             self.display_sync.present(surf)
-
-            frame_count += 1
-            now = time.time()
-            elapsed = now - last_fps_time
-            if elapsed >= 1.0:
-                print(f"FPS: {frame_count / elapsed:.1f}")
-                frame_count = 0
-                last_fps_time = now
+            self._clock.tick(self._target_fps)
         self.source.close()

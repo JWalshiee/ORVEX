@@ -38,7 +38,9 @@ import pygame as pg
 
 from orvex.capture.source import WebcamSource
 from orvex.hud.overlay import (
+    CompassWidget,
     HudStateProvider,
+    RadarWidget,
     TelemetryText,
     CrossHair,
     Overlay,
@@ -70,7 +72,15 @@ def main() -> None:
     pg.init()
     cam = WebcamSource(camIndex=0)
     cam.open()
-    overlay = Overlay(widgets=[TelemetryText(), CrossHair(), DateTimeWidget()])
+    overlay = Overlay(
+        widgets=[
+            TelemetryText(),
+            CrossHair(),
+            DateTimeWidget(),
+            RadarWidget(radius=80),
+            CompassWidget(),
+        ]
+    )
     sink = PygameWindowSink()
     state_provider = HudStateProvider()
     loop = PipelineLoop(

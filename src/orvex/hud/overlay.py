@@ -47,6 +47,9 @@ from dataclasses import dataclass
 import time
 from datetime import datetime
 
+from dataclasses import field
+from math import sin, cos, radians
+
 
 def frame_to_surface(frame: np.ndarray) -> pg.Surface:
     frame = np.transpose(frame, (1, 0, 2))
@@ -61,6 +64,9 @@ class HudState:
     telemetry_text: str = ""
     heading: float = 0.0
     battery_pct: float = 100.0
+    radar_contacts: list[tuple[float, float]] = field(
+        default_factory=list
+    )  # tuple format [angle, degrees] 0 deg = north, distance =1.0 radar edge
 
 
 class HudWidget(ABC):
@@ -118,6 +124,7 @@ class DateTimeWidget(HudWidget):
         self._last_minute = -1
 
     def draw(self, surf: pg.Surface, state: HudState) -> None:
+        self._y = surf.get_size()[1] - 40
         now = datetime.now()
         if now.minute != self._last_minute:
             self._text = now.strftime(
@@ -127,6 +134,75 @@ class DateTimeWidget(HudWidget):
         text_surf = self._font.render(self._text, True, self._color)
         x = (surf.get_width() - text_surf.get_width()) // 2
         surf.blit(text_surf, (x, self._y))
+
+
+class CompassWidget(HudWidget):
+    def __init__(self, font_name="consolas", size=24, color=(0, 255, 200)):
+        self._font = pg.font.SysFont(font_name, size)
+        self._color = color
+        self._pos: tuple[int, int] = (20, 120)
+
+    def draw(self, surf: pg.Surface, state: HudState) -> None:
+        text_surf = self._font.render(str(state.heading), True, self._color)
+        surf.blit(text_surf, self._pos)  # position is widget config, not a per-call arg
+
+
+class RadarWidget(HudWidget):
+    def __init__(
+        self,
+        radius,
+        border_color=(50, 155, 235),
+        fill_color=(25, 25, 55),
+        north_color=(255, 0, 0),
+        user_color=(0, 215, 255),
+        contact_color=(0, 255, 35),
+    ):
+        self._radius = radius
+        self._border_color = border_color
+        self._fill_color = fill_color
+        self._north_color = north_color
+        self._user_color = user_color
+        self._contact_color = contact_color
+        self._border_width = 5
+        self._contact_size = 5
+        self._north_size = 5
+
+    def draw(self, surf: pg.Surface, state: HudState) -> None:
+        margin = 20
+        x = surf.get_width() - self._radius - margin
+        y = self._radius + margin
+        pg.draw.circle(surf, self._fill_color, (x, y), self._radius)
+        pg.draw.circle(
+            surf, self._border_color, (x, y), self._radius, self._border_width
+        )
+
+        pg.draw.circle(surf, self._user_color, (x, y), self._contact_size)
+
+        # north point — triangle pointing north, rotated by heading
+        tip = (0, -(self._radius + self._border_width + self._north_size))
+        base_l = (-self._north_size, -(self._radius - self._north_size))
+        base_r = (self._north_size, -(self._radius - self._north_size))
+
+        ang_rad = radians(state.heading)
+        sin_a, cos_a = sin(ang_rad), cos(ang_rad)
+
+        rotated = []
+        for px, py in (tip, base_l, base_r):
+            rx = px * cos_a - py * sin_a
+            ry = px * sin_a + py * cos_a
+            rotated.append((x + rx, y + ry))
+
+        pg.draw.polygon(surf, self._north_color, rotated)
+
+        # draw radar_contacts
+        for angle, distance in state.radar_contacts:
+            angle = angle + state.heading
+            angle_radians = radians(angle)
+            contact_x = x + sin(angle_radians) * distance * self._radius
+            contact_y = y - cos(angle_radians) * distance * self._radius
+            pg.draw.circle(
+                surf, self._contact_color, (contact_x, contact_y), self._contact_size
+            )
 
 
 class Overlay:
@@ -150,6 +226,7 @@ class HudStateProvider:
         self._frame_count = 0
         self._last_fps_time = time.time()
         self._fps = 0.0
+        self._heading = 0.0
 
     def tick(self) -> HudState:
         self._frame_count += 1
@@ -159,8 +236,15 @@ class HudStateProvider:
             self._fps = self._frame_count / elapsed
             self._frame_count = 0
             self._last_fps_time = now
+
+        self._heading += 2  # temp heading movement for UI testing
         return HudState(
+            radar_contacts=[
+                (50, 0.2),
+                (100, 0.7),
+                (0, 0.2),
+            ],  # placeholder radar contacts
             telemetry_text=f"FPS: {self._fps:.1f}",
-            heading=0.0,  # fake for now
+            heading=self._heading,  # fake for now
             battery_pct=100.0,  # fake for now
         )
