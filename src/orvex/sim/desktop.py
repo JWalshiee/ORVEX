@@ -34,6 +34,7 @@ Things to think about:
 """
 
 from abc import ABC, abstractmethod
+import numpy as np
 import pygame as pg
 
 from orvex.capture.source import WebcamSource
@@ -50,7 +51,7 @@ from orvex.hud.overlay import (
 
 class DisplaySink(ABC):
     @abstractmethod
-    def present(self, surf: pg.Surface) -> None: ...
+    def present(self, frame: np.ndarray, hud_surf: pg.Surface) -> None: ...
 
 
 class PygameWindowSink(DisplaySink):
@@ -58,11 +59,16 @@ class PygameWindowSink(DisplaySink):
         self._caption = caption
         self._window: pg.Surface | None = None
 
-    def present(self, surf: pg.Surface) -> None:
+    def present(self, frame: np.ndarray, hud_surf: pg.Surface) -> None:
+        from orvex.hud.overlay import frame_to_surface
+
+        base = frame_to_surface(frame)
+        base.blit(hud_surf, (0, 0))
+
         if self._window is None:
-            self._window = pg.display.set_mode(surf.get_size())
+            self._window = pg.display.set_mode(base.get_size())
             pg.display.set_caption(self._caption)
-        self._window.blit(surf, (0, 0))
+        self._window.blit(base, (0, 0))
         pg.display.flip()
 
 
@@ -79,7 +85,8 @@ def main() -> None:
             DateTimeWidget(),
             RadarWidget(radius=80),
             CompassWidget(),
-        ]
+        ],
+        resolution=(1280, 720),
     )
     sink = PygameWindowSink()
     state_provider = HudStateProvider()

@@ -207,15 +207,20 @@ class RadarWidget(HudWidget):
 
 class Overlay:
     """
-    Ties a list of widgets to a camera frame: converts the frame to a
-    surface, then draws every widget on top of it, in order.
+    Draws every widget onto a blank, transparent surface, in order.
+
+    No longer takes the camera frame — the HUD surface and the camera
+    frame travel through the pipeline independently now (see
+    PipelineLoop.run() and DisplaySink.present()), so each can become its
+    own GPU texture later without one being baked into the other.
     """
 
-    def __init__(self, widgets: list[HudWidget]):
+    def __init__(self, widgets: list[HudWidget], resolution: tuple[int, int]):
         self._widgets = widgets
+        self._resolution = resolution
 
-    def render(self, frame: np.ndarray, state: HudState) -> pg.Surface:
-        surf = frame_to_surface(frame)
+    def render(self, state: HudState) -> pg.Surface:
+        surf = pg.Surface(self._resolution, pg.SRCALPHA)
         for widget in self._widgets:
             widget.draw(surf, state)
         return surf

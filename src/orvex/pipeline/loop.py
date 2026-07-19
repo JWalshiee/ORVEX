@@ -74,8 +74,8 @@ class PipelineLoop:
             frame = cv2.resize(frame, self._output_resolution)
 
             state = self.state_provider.tick()
-            surf = self.overlay.render(frame, state)
+            hud_surf = self.overlay.render(state)
 
-            self.display_sync.present(surf)
+            self.display_sync.present(frame, hud_surf)
             self._clock.tick(self._target_fps)
         self.source.close()
